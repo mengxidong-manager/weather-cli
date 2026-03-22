@@ -3,6 +3,7 @@
 import os
 from pathlib import Path
 
+import click
 from dotenv import load_dotenv
 
 load_dotenv(Path(__file__).parent.parent / ".env")
@@ -19,8 +20,6 @@ def get_api_key() -> str:
     """
     key = os.getenv("OPENWEATHERMAP_API_KEY", "")
     if not key:
-        import click
-
         raise click.ClickException(
             "未找到 API key。请在 .env 文件中设置 OPENWEATHERMAP_API_KEY。\n"
             "参考 .env.example 文件。"

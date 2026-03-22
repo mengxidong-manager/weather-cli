@@ -17,9 +17,28 @@ UNIT_SYMBOL: dict[str, str] = {
     "standard": "K",
 }
 
+WIND_UNIT: dict[str, str] = {
+    "imperial": "mph",
+}
+
+_EMOJI_RANGES: list[tuple[range, str]] = [
+    (range(200, 300), "⛈️"),
+    (range(300, 400), "🌦️"),
+    (range(500, 600), "🌧️"),
+    (range(600, 700), "❄️"),
+    (range(700, 800), "🌫️"),
+    (range(800, 801), "☀️"),
+    (range(801, 802), "🌤️"),
+    (range(802, 805), "☁️"),
+]
+
 
 def _unit(units: str) -> str:
     return UNIT_SYMBOL.get(units, "°C")
+
+
+def _wind_unit(units: str) -> str:
+    return WIND_UNIT.get(units, "m/s")
 
 
 def get_weather_emoji(weather_id: int) -> str:
@@ -31,22 +50,9 @@ def get_weather_emoji(weather_id: int) -> str:
     Returns:
         对应的 emoji 字符串。
     """
-    if 200 <= weather_id < 300:
-        return "⛈️"
-    elif 300 <= weather_id < 400:
-        return "🌦️"
-    elif 500 <= weather_id < 600:
-        return "🌧️"
-    elif 600 <= weather_id < 700:
-        return "❄️"
-    elif 700 <= weather_id < 800:
-        return "🌫️"
-    elif weather_id == 800:
-        return "☀️"
-    elif weather_id == 801:
-        return "🌤️"
-    elif 802 <= weather_id <= 804:
-        return "☁️"
+    for r, emoji in _EMOJI_RANGES:
+        if weather_id in r:
+            return emoji
     return "🌈"
 
 
@@ -66,7 +72,6 @@ def show_current(data: dict[str, Any], units: str = "metric") -> None:
     humidity = data["main"]["humidity"]
     wind = data["wind"]["speed"]
     u = _unit(units)
-    wind_unit = "m/s" if units != "imperial" else "mph"
     emoji = get_weather_emoji(weather_id)
 
     content = Text()
@@ -76,7 +81,7 @@ def show_current(data: dict[str, Any], units: str = "metric") -> None:
     content.append(f"  🌡️  {temp}{u}", style="bold")
     content.append(f"（体感 {feels}{u}）\n", style="dim")
     content.append(f"  💧 湿度：{humidity}%\n")
-    content.append(f"  💨 风速：{wind} {wind_unit}\n")
+    content.append(f"  💨 风速：{wind} {_wind_unit(units)}\n")
 
     console.print(Panel(content, expand=False))
 
@@ -110,8 +115,7 @@ def show_forecast(data: dict[str, Any], units: str = "metric") -> None:
         emoji = get_weather_emoji(weather_id)
         temp = f"{item['main']['temp']}{u}"
         humidity = f"{item['main']['humidity']}%"
-        wind_unit = "m/s" if units != "imperial" else "mph"
-        wind = f"{item['wind']['speed']} {wind_unit}"
+        wind = f"{item['wind']['speed']} {_wind_unit(units)}"
         table.add_row(dt, f"{emoji} {desc}", temp, humidity, wind)
 
     console.print(table)

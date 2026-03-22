@@ -7,6 +7,12 @@ from .config import get_api_key
 from .display import show_current, show_forecast
 
 
+def _handle_api_error(e: APIError, city: str) -> None:
+    if e.status_code == 404:
+        raise click.ClickException(f"找不到城市「{city}」，请检查城市名拼写。") from e
+    raise click.ClickException(str(e)) from e
+
+
 @click.group()
 def cli() -> None:
     """天气查询命令行工具，基于 OpenWeatherMap API。"""
@@ -30,9 +36,8 @@ def now(city: str, units: str) -> None:
     try:
         data = client.get_current_weather(city, units)
     except APIError as e:
-        if e.status_code == 404:
-            raise click.ClickException(f"找不到城市「{city}」，请检查城市名拼写。") from e
-        raise click.ClickException(str(e)) from e
+        _handle_api_error(e, city)
+        return
     show_current(data, units)
 
 
@@ -61,7 +66,6 @@ def forecast(city: str, days: int, units: str) -> None:
     try:
         data = client.get_forecast(city, days, units)
     except APIError as e:
-        if e.status_code == 404:
-            raise click.ClickException(f"找不到城市「{city}」，请检查城市名拼写。") from e
-        raise click.ClickException(str(e)) from e
+        _handle_api_error(e, city)
+        return
     show_forecast(data, units)
